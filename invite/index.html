@@ -321,12 +321,14 @@
       .features { grid-template-columns: 1fr 1fr; }
       .phone { position: sticky; top: calc(var(--header-h) + var(--chips-h) + 32px); margin-top: 28px; width: 260px; }
       .band { padding: 56px; }
-      .fees, .example { max-width: 720px; }
+      /* one line when it fits, but the card keeps its two-line height with the text centred */
+      .example { display: flex; align-items: center; min-height: calc(3em + 32px + 2px); }
       .steps { grid-template-columns: repeat(4, 1fr); gap: 20px; }
       .step { grid-template-columns: 1fr; gap: 14px; padding: 24px; border-radius: 16px; background: var(--base-lt); border: 1px solid var(--line); }
       .step:not(:last-child)::after { display: none; }
       .step h3 { padding-top: 0; }
-      .faq { max-width: 760px; }
+      /* answers use the full row width, stopping short of the toggle column (28px icon + 16px gap) */
+      .faq details p { max-width: none; padding-right: 44px; }
       .dock { display: none; }
     }
 
@@ -454,7 +456,7 @@
           </div>
         </dl>
 
-        <p class="example" data-i18n-html="example">Ejemplo: si cargas <strong>200&nbsp;€</strong> desde tu banco en Europa, pagas 1&nbsp;€ + 1,20&nbsp;€ = <strong>2,20&nbsp;€</strong>. Enviarlos a otro usuario de Rampa no cuesta nada.</p>
+        <p class="example"><span data-i18n-html="example">Ejemplo: si cargas <strong>200&nbsp;€</strong> desde tu banco en Europa, pagas 1&nbsp;€ + 1,20&nbsp;€ = <strong>2,20&nbsp;€</strong>. Enviarlos a otro usuario de Rampa no cuesta nada.</span></p>
       </div>
     </div>
   </section>
@@ -498,7 +500,7 @@
         <details>
           <summary data-i18n="q4">¿Cuánto cuesta?</summary>
           <div class="faq__body">
-            <p data-i18n-html="a4">Abrir y mantener la cuenta es gratis, igual que enviar a otros usuarios y usar Earn. Cargar o retirar con un banco europeo cuesta 1&nbsp;€ + 0,6&nbsp;%, y con uno de Latinoamérica, un 1&nbsp;%. <a href="#costes">Ver costes</a>.</p>
+            <p data-i18n-html="a4">Abrir y mantener la cuenta es gratis, igual que enviar a otros usuarios y usar Earn. Cargar o retirar con un banco europeo cuesta 1&nbsp;€&nbsp;+&nbsp;0,6&nbsp;%, y con uno de Latinoamérica, un 1&nbsp;%. <a href="#costes">Ver costes</a>.</p>
           </div>
         </details>
         <details>
@@ -623,7 +625,7 @@
     example: 'Example: if you top up <strong>€200</strong> from your bank in Europe, you pay €1 + €1.20 = <strong>€2.20</strong>. Sending it to another Rampa user costs nothing.',
     stepsTitle: 'Get started in <em>4 steps</em>',
     faqTitle: 'Frequently asked <em>questions</em>',
-    a4: 'Opening and keeping your account is free, and so are sending to other users and using Earn. Topping up or withdrawing with a European bank costs €1 + 0.6%, and with a Latin American bank, 1%. <a href="#costes">See fees</a>.',
+    a4: 'Opening and keeping your account is free, and so are sending to other users and using Earn. Topping up or withdrawing with a European bank costs €1&nbsp;+&nbsp;0.6%, and with a Latin American bank, 1%. <a href="#costes">See fees</a>.',
     finalTitle: 'Will you join <em>Rampa?</em>',
   };
   const EN_LABEL = { logo: 'Rampa, top of the page', copyCode: 'Copy code', sections: 'Page sections' };
