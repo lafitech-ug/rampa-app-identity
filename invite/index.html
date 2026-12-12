@@ -648,7 +648,7 @@
       // Failed copy: touch screens long-press the code, mouse/trackpad select it.
       statusFailed: 'No se pudo copiar. Mantén pulsado el código para copiarlo.',
       statusFailedPointer: 'No se pudo copiar. Selecciona el código y cópialo.',
-      // Event codes (EVT-, posters and QR at events): no inviter, neutral copy.
+      // Event codes (any non-REF prefix, posters and QR at events): no inviter, neutral copy.
       eventPageTitle: 'Únete a Rampa',
       eventTitleLead: 'Únete ',
       eventTitleEm: 'a\u00a0Rampa',
@@ -698,14 +698,18 @@
 
   // ---------- invite code ----------
   // Same format as the backend (rampa-api: src/domain/referral/referral-code.ts):
-  // REF- (a person's invite code) or EVT- (an event or campaign code, e.g. a
-  // poster) + 8 characters without 0, O, 1 or I. Anything else is ignored,
-  // never echoed back.
+  // REF- (a person's invite code) or an event / campaign code (e.g. a poster):
+  // a 2-6 letter prefix chosen in Icaro (default EVT) that never starts with
+  // REF, a dash, + 8 characters without 0, O, 1 or I. Anything else is
+  // ignored, never echoed back.
   const REFERRAL_CODE_PATTERN = /^REF-[A-HJ-NP-Z2-9]{8}$/;
-  const EVENT_CODE_PATTERN = /^EVT-[A-HJ-NP-Z2-9]{8}$/;
+  const EVENT_CODE_PATTERN = /^[A-Z]{2,6}-[A-HJ-NP-Z2-9]{8}$/;
   const params = new URLSearchParams(location.search);
   const rawCode = (params.get('ref') || '').trim().toUpperCase();
-  const isEventCode = EVENT_CODE_PATTERN.test(rawCode);
+  const isEventCode =
+    !REFERRAL_CODE_PATTERN.test(rawCode) &&
+    !rawCode.startsWith('REF') &&
+    EVENT_CODE_PATTERN.test(rawCode);
   const code = REFERRAL_CODE_PATTERN.test(rawCode) || isEventCode ? rawCode : '';
 
   if (code) $$('[data-code]').forEach((el) => { el.textContent = code; });
@@ -715,9 +719,9 @@
   const ANDROID_PACKAGE = 'com.anonymous.rampaapp';
   // The Play Store hands `referrer` to the app after install; the app's
   // Play Install Referrer reader takes the code from utm_campaign and
-  // prefills "Acceso con código" with it. An EVT- code goes the same way:
-  // app builds before event codes drop it, so this page must only accept
-  // EVT- once the store serves the first build that reads it.
+  // prefills "Acceso con código" with it. An event code goes the same way:
+  // app builds before event codes drop it, so this page must only be
+  // released once the store serves the first build that reads it.
   const PLAY_STORE_URL =
     'https://play.google.com/store/apps/details?id=' + ANDROID_PACKAGE +
     (code ? '&referrer=utm_campaign%3D' + code : '');
