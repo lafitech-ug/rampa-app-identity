@@ -381,7 +381,7 @@
         <a class="btn btn--primary btn--block" data-signup data-hero-cta href="#" data-i18n="download">Descarga la app</a>
         <p class="code-card__hint" data-needs-code data-copy-hint data-i18n="hint">La app es gratis. Copia el código y pégalo al crear tu cuenta.</p>
         <p class="code-card__existing" data-open-app-row hidden><span data-i18n="haveApp">¿Ya tienes Rampa?</span> <a href="#" data-open-app data-i18n="openApp">Ábrela con este código</a></p>
-        <p class="code-card__existing" data-existing-note hidden data-i18n="existingNote">¿Ya tienes Rampa? Si en tu app aparece «Mis eventos», también puedes ingresar ahí este código.</p>
+        <p class="code-card__existing" data-existing-note hidden data-i18n="existingNote">¿Ya tienes Rampa? Abre este enlace en tu teléfono para unirte al evento desde la app.</p>
         <p class="sr-only" role="status" aria-live="polite" data-copy-status></p>
       </div>
     </div>
@@ -616,7 +616,7 @@
     a7: 'Yes. Earn returns are variable and not guaranteed. You can withdraw your money whenever you want. Check its terms and risks in the app before using it.',
     haveApp: 'Already have Rampa?',
     openApp: 'Open it with this code',
-    existingNote: 'Already have Rampa? If your app shows “My events”, you can also enter this code there.',
+    existingNote: 'Already have Rampa? Open this link on your phone to join the event from the app.',
     finalBody: 'Download Rampa, create your account with the code and start sending to your loved ones.',
     footer: 'Rampa is not a bank. Earn returns are variable and not guaranteed. The fees shown above may change; always check the cost in the app before you confirm.',
   };
@@ -764,20 +764,27 @@
   // app/invite.tsx), which opens the join sheet for a signed-in account
   // (whatever Icaro "Mostrar Mis eventos" says: that switch only hides the
   // "Mis eventos" screen, Daniel 12-16) or keeps the code for the signup
-  // step. Play is the fallback when the app isn't installed. iOS and desktop
-  // have no link into the app from here: one neutral line says where the
-  // code goes.
+  // step. Play is the fallback when the app isn't installed. iPhone/iPad:
+  // the same invite link on the app's scheme (no store fallback is possible
+  // there; the line is only for people who already have the app). Desktop
+  // has no app: one neutral line says to open the link on the phone.
   //
   // Old app builds (before event codes) open on Home and ignore the code:
   // acceptable (the person just lands in the app).
   const OPEN_IN_APP = true;
-  const isAndroid = /android/i.test(navigator.userAgent || '');
+  const ua = navigator.userAgent || '';
+  const isAndroid = /android/i.test(ua);
+  // iPadOS Safari reports a Mac; a touch screen tells them apart.
+  const isIOS = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
   if (isEventCode) {
     if (OPEN_IN_APP && isAndroid) {
       $('[data-open-app]').href =
         'intent://invite?ref=' + encodeURIComponent(code) +
         '#Intent;scheme=rampaapp;package=' + ANDROID_PACKAGE +
         ';S.browser_fallback_url=' + encodeURIComponent(PLAY_STORE_URL) + ';end';
+      $('[data-open-app-row]').hidden = false;
+    } else if (OPEN_IN_APP && isIOS) {
+      $('[data-open-app]').href = 'rampaapp://invite?ref=' + encodeURIComponent(code);
       $('[data-open-app-row]').hidden = false;
     } else {
       $('[data-existing-note]').hidden = false;
