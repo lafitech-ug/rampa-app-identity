@@ -189,6 +189,8 @@
     .code-card__hint { margin-top: 12px; font-size: 13px; line-height: 1.45; color: var(--graphite); text-align: center; }
     /* a failed copy says so here: on phones the copy button has no visible text */
     .code-card__hint[data-failed] { color: #B54708; font-weight: 600; }
+    .code-card__existing { margin-top: 8px; font-size: 13px; line-height: 1.45; color: var(--graphite); text-align: center; }
+    .code-card__existing a { color: var(--violet); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 
     /* ===== section chips nav ===== */
     .chips {
@@ -316,7 +318,8 @@
       .hero { padding: 48px 0 64px; }
       .hero__grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 56px; align-items: end; }
       .code-card { margin-top: 0; padding: 28px; }
-      .code { font-size: 30px; white-space: nowrap; }
+      /* a 6-letter-prefix event code + Copy still fit at 900 px */
+      .code { font-size: clamp(22px, 2.5vw, 30px); white-space: nowrap; }
       .features-grid { display: grid; grid-template-columns: 1fr 260px; gap: 56px; align-items: start; }
       .features { grid-template-columns: 1fr 1fr; }
       .phone { position: sticky; top: calc(var(--header-h) + var(--chips-h) + 32px); margin-top: 28px; width: 260px; }
@@ -377,6 +380,8 @@
         </div>
         <a class="btn btn--primary btn--block" data-signup data-hero-cta href="#" data-i18n="download">Descarga la app</a>
         <p class="code-card__hint" data-needs-code data-copy-hint data-i18n="hint">La app es gratis. Copia el código y pégalo al crear tu cuenta.</p>
+        <p class="code-card__existing" data-open-app-row hidden><span data-i18n="haveApp">¿Ya tienes Rampa?</span> <a href="#" data-open-app data-i18n="openApp">Ábrela con este código</a></p>
+        <p class="code-card__existing" data-existing-note hidden data-i18n="existingNote">¿Ya tienes Rampa? Abre este enlace en tu teléfono para unirte al evento desde la app.</p>
         <p class="sr-only" role="status" aria-live="polite" data-copy-status></p>
       </div>
     </div>
@@ -510,7 +515,7 @@
           </div>
         </details>
         <details>
-          <summary data-i18n="q6">¿Para qué sirve el código de invitación?</summary>
+          <summary data-faq-code-q data-i18n="q6">¿Para qué sirve el código de invitación?</summary>
           <div class="faq__body">
             <p data-faq-code data-i18n="a6">Le dice a Rampa quién te invitó. Si la app te lo pide al registrarte, pégalo tal cual.</p>
           </div>
@@ -609,6 +614,9 @@
     a6: 'It tells Rampa who invited you. If the app asks for it when you sign up, paste it as it is.',
     q7: 'Does Earn have risks?',
     a7: 'Yes. Earn returns are variable and not guaranteed. You can withdraw your money whenever you want. Check its terms and risks in the app before using it.',
+    haveApp: 'Already have Rampa?',
+    openApp: 'Open it with this code',
+    existingNote: 'Already have Rampa? Open this link on your phone to join the event from the app.',
     finalBody: 'Download Rampa, create your account with the code and start sending to your loved ones.',
     footer: 'Rampa is not a bank. Earn returns are variable and not guaranteed. The fees shown above may change; always check the cost in the app before you confirm.',
   };
@@ -648,6 +656,13 @@
       // Failed copy: touch screens long-press the code, mouse/trackpad select it.
       statusFailed: 'No se pudo copiar. Mantén pulsado el código para copiarlo.',
       statusFailedPointer: 'No se pudo copiar. Selecciona el código y cópialo.',
+      // Event codes (any non-REF prefix, posters and QR at events): no inviter, neutral copy.
+      eventPageTitle: 'Únete a Rampa',
+      eventTitleLead: 'Únete ',
+      eventTitleEm: 'a\u00a0Rampa',
+      eventCodeLabel: 'Tu código de acceso',
+      eventFaqQ: '¿Para qué sirve el código?',
+      eventFaqA: 'Le dice a Rampa en qué evento o campaña conociste la app. Si la app te lo pide al registrarte, pégalo tal cual.',
     },
     en: {
       pageTitle: 'You’re invited to Rampa',
@@ -662,6 +677,12 @@
       statusCopied: 'Code copied',
       statusFailed: 'Couldn’t copy. Press and hold the code to copy it.',
       statusFailedPointer: 'Couldn’t copy. Select the code and copy it.',
+      eventPageTitle: 'Join Rampa',
+      eventTitleLead: 'Join ',
+      eventTitleEm: 'Rampa',
+      eventCodeLabel: 'Your access code',
+      eventFaqQ: 'What is the code for?',
+      eventFaqA: 'It tells Rampa which event or campaign you found the app through. If the app asks for it when you sign up, paste it as it is.',
     },
   };
 
@@ -684,13 +705,22 @@
   }
 
   // ---------- invite code ----------
-  // Same format as the backend generator (rampa-api:
-  // src/domain/referral/referral-code.ts): REF- + 8 characters without
-  // 0, O, 1 or I. Anything else is ignored, never echoed back.
+  // Same format as the backend (rampa-api: src/domain/referral/referral-code.ts):
+  // REF- (a person's invite code) or an event / campaign code (e.g. a poster):
+  // a 2-6 letter prefix chosen in Icaro (default EVT) that never starts with
+  // REF, a dash, + 8 characters without 0, O, 1 or I. Anything else is
+  // ignored, never echoed back.
   const REFERRAL_CODE_PATTERN = /^REF-[A-HJ-NP-Z2-9]{8}$/;
+  const EVENT_CODE_PATTERN = /^[A-Z]{2,6}-[A-HJ-NP-Z2-9]{8}$/;
   const params = new URLSearchParams(location.search);
-  const rawCode = (params.get('ref') || '').trim().toUpperCase();
-  const code = REFERRAL_CODE_PATTERN.test(rawCode) ? rawCode : '';
+  // Whitespace anywhere is dropped first (`EVT-7K2M 9QXA` from a shared
+  // message), as the app and the API do before their format check.
+  const rawCode = (params.get('ref') || '').replace(/\s+/g, '').toUpperCase();
+  const isEventCode =
+    !REFERRAL_CODE_PATTERN.test(rawCode) &&
+    !rawCode.startsWith('REF') &&
+    EVENT_CODE_PATTERN.test(rawCode);
+  const code = REFERRAL_CODE_PATTERN.test(rawCode) || isEventCode ? rawCode : '';
 
   if (code) $$('[data-code]').forEach((el) => { el.textContent = code; });
   else $$('[data-needs-code]').forEach((el) => { el.hidden = true; });
@@ -699,7 +729,9 @@
   const ANDROID_PACKAGE = 'com.anonymous.rampaapp';
   // The Play Store hands `referrer` to the app after install; the app's
   // Play Install Referrer reader takes the code from utm_campaign and
-  // prefills "Acceso con código" with it.
+  // prefills "Acceso con código" with it. An event code goes the same way:
+  // app builds before event codes drop it, so this page must only be
+  // released once the store serves the first build that reads it.
   const PLAY_STORE_URL =
     'https://play.google.com/store/apps/details?id=' + ANDROID_PACKAGE +
     (code ? '&referrer=utm_campaign%3D' + code : '');
@@ -724,11 +756,47 @@
   // Google Play carries the code. The App Store can't, hence "Copiar".
   $$('[data-signup]').forEach((a) => { a.href = usesPlayStore ? PLAY_STORE_URL : APP_STORE_URL; });
 
+  // ---------- event code, account that already has the app ----------
+  // Only an event code: an existing account can join an event from the app,
+  // never take a new REF (an account keeps its first referrer). Android:
+  // "Ábrela con este código" opens the installed app on the invite link it
+  // already handles (rampaapp://invite?ref=…, rampa-app: parseInviteLink /
+  // app/invite.tsx), which opens the join sheet for a signed-in account
+  // (whatever Icaro "Mostrar Mis eventos" says: that switch only hides the
+  // "Mis eventos" screen, Daniel 12-16) or keeps the code for the signup
+  // step. Play is the fallback when the app isn't installed. iPhone/iPad:
+  // the same invite link on the app's scheme (no store fallback is possible
+  // there; the line is only for people who already have the app). Desktop
+  // has no app: one neutral line says to open the link on the phone.
+  //
+  // Old app builds (before event codes) open on Home and ignore the code:
+  // acceptable (the person just lands in the app).
+  const OPEN_IN_APP = true;
+  const ua = navigator.userAgent || '';
+  const isAndroid = /android/i.test(ua);
+  // iPadOS Safari reports a Mac; a touch screen tells them apart.
+  const isIOS = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  if (isEventCode) {
+    if (OPEN_IN_APP && isAndroid) {
+      $('[data-open-app]').href =
+        'intent://invite?ref=' + encodeURIComponent(code) +
+        '#Intent;scheme=rampaapp;package=' + ANDROID_PACKAGE +
+        ';S.browser_fallback_url=' + encodeURIComponent(PLAY_STORE_URL) + ';end';
+      $('[data-open-app-row]').hidden = false;
+    } else if (OPEN_IN_APP && isIOS) {
+      $('[data-open-app]').href = 'rampaapp://invite?ref=' + encodeURIComponent(code);
+      $('[data-open-app-row]').hidden = false;
+    } else {
+      $('[data-existing-note]').hidden = false;
+    }
+  }
+
   // ---------- inviter name ----------
   // The app sends the inviter's first name. Keep only letters, spaces,
   // apostrophes and hyphens; first word only, max 20 chars. Always set as
-  // text, never as HTML.
-  const rawName = (params.get('name') || '').normalize('NFC').replace(/[^\p{L}\s'’-]/gu, '').trim();
+  // text, never as HTML. An event code has no inviter: name and photo are
+  // ignored (and the photo never requested), whatever the link carries.
+  const rawName = (isEventCode ? '' : params.get('name') || '').normalize('NFC').replace(/[^\p{L}\s'’-]/gu, '').trim();
   const first = rawName.split(/\s+/)[0] || '';
   const name = first ? (first[0].toLocaleUpperCase(lang) + first.slice(1)).slice(0, 20) : '';
 
@@ -737,7 +805,7 @@
   // crafted link can't put an arbitrary picture under Rampa's name.
   // With a photo the hero becomes a photo card; if it fails to load, the plain hero returns.
   const photoUrl = (() => {
-    const raw = (params.get('photo') || '').trim();
+    const raw = isEventCode ? '' : (params.get('photo') || '').trim();
     if (!raw) return '';
     try {
       const u = new URL(raw, location.href);
@@ -761,6 +829,19 @@
     $('[data-step1]').textContent = t.step1Named(name);
     $('[data-faq-code]').textContent = t.faqCodeNamed(name);
     document.title = t.titleNamed(name);
+  }
+
+  if (isEventCode) {
+    // Neutral hero: who handed out the code is not a person.
+    const title = $('[data-title]');
+    title.textContent = '';
+    const em = document.createElement('em');
+    em.textContent = t.eventTitleEm;
+    title.append(t.eventTitleLead, em);
+    $('[data-code-label]').textContent = t.eventCodeLabel;
+    $('[data-faq-code-q]').textContent = t.eventFaqQ;
+    $('[data-faq-code]').textContent = t.eventFaqA;
+    document.title = t.eventPageTitle;
   }
 
   if (photoUrl) {
