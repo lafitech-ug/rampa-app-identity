@@ -189,6 +189,8 @@
     .code-card__hint { margin-top: 12px; font-size: 13px; line-height: 1.45; color: var(--graphite); text-align: center; }
     /* a failed copy says so here: on phones the copy button has no visible text */
     .code-card__hint[data-failed] { color: #B54708; font-weight: 600; }
+    .code-card__existing { margin-top: 8px; font-size: 13px; line-height: 1.45; color: var(--graphite); text-align: center; }
+    .code-card__existing a { color: var(--violet); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 
     /* ===== section chips nav ===== */
     .chips {
@@ -377,6 +379,8 @@
         </div>
         <a class="btn btn--primary btn--block" data-signup data-hero-cta href="#" data-i18n="download">Descarga la app</a>
         <p class="code-card__hint" data-needs-code data-copy-hint data-i18n="hint">La app es gratis. Copia el código y pégalo al crear tu cuenta.</p>
+        <p class="code-card__existing" data-open-app-row hidden><span data-i18n="haveApp">¿Ya tienes Rampa?</span> <a href="#" data-open-app data-i18n="openApp">Ábrela con este código</a></p>
+        <p class="code-card__existing" data-existing-note hidden data-i18n="existingNote">¿Ya tienes Rampa? Si en tu app aparece «Mis eventos», también puedes ingresar ahí este código.</p>
         <p class="sr-only" role="status" aria-live="polite" data-copy-status></p>
       </div>
     </div>
@@ -609,6 +613,9 @@
     a6: 'It tells Rampa who invited you. If the app asks for it when you sign up, paste it as it is.',
     q7: 'Does Earn have risks?',
     a7: 'Yes. Earn returns are variable and not guaranteed. You can withdraw your money whenever you want. Check its terms and risks in the app before using it.',
+    haveApp: 'Already have Rampa?',
+    openApp: 'Open it with this code',
+    existingNote: 'Already have Rampa? If your app shows “My events”, you can also enter this code there.',
     finalBody: 'Download Rampa, create your account with the code and start sending to your loved ones.',
     footer: 'Rampa is not a bank. Earn returns are variable and not guaranteed. The fees shown above may change; always check the cost in the app before you confirm.',
   };
@@ -705,7 +712,9 @@
   const REFERRAL_CODE_PATTERN = /^REF-[A-HJ-NP-Z2-9]{8}$/;
   const EVENT_CODE_PATTERN = /^[A-Z]{2,6}-[A-HJ-NP-Z2-9]{8}$/;
   const params = new URLSearchParams(location.search);
-  const rawCode = (params.get('ref') || '').trim().toUpperCase();
+  // Whitespace anywhere is dropped first (`EVT-7K2M 9QXA` from a shared
+  // message), as the app and the API do before their format check.
+  const rawCode = (params.get('ref') || '').replace(/\s+/g, '').toUpperCase();
   const isEventCode =
     !REFERRAL_CODE_PATTERN.test(rawCode) &&
     !rawCode.startsWith('REF') &&
@@ -745,6 +754,28 @@
   const usesPlayStore = PLAY_STORE_PLATFORM.test(navigator.userAgent || navigator.vendor || '');
   // Google Play carries the code. The App Store can't, hence "Copiar".
   $$('[data-signup]').forEach((a) => { a.href = usesPlayStore ? PLAY_STORE_URL : APP_STORE_URL; });
+
+  // ---------- event code, account that already has the app ----------
+  // Only an event code: an existing account can join an event from the app
+  // ("Mis eventos", when Icaro shows it), never take a new REF (an account
+  // keeps its first referrer). Android: "Ábrela con este código" opens the
+  // installed app on the invite link it already handles
+  // (rampaapp://invite?ref=…, rampa-app: parseInviteLink / app/invite.tsx),
+  // which takes the code to "Mis eventos" or to the signup step. Play is
+  // the fallback when the app isn't installed. iOS and desktop have no
+  // link into the app from here: one neutral line says where the code goes.
+  const isAndroid = /android/i.test(navigator.userAgent || '');
+  if (isEventCode) {
+    if (isAndroid) {
+      $('[data-open-app]').href =
+        'intent://invite?ref=' + encodeURIComponent(code) +
+        '#Intent;scheme=rampaapp;package=' + ANDROID_PACKAGE +
+        ';S.browser_fallback_url=' + encodeURIComponent(PLAY_STORE_URL) + ';end';
+      $('[data-open-app-row]').hidden = false;
+    } else {
+      $('[data-existing-note]').hidden = false;
+    }
+  }
 
   // ---------- inviter name ----------
   // The app sends the inviter's first name. Keep only letters, spaces,
