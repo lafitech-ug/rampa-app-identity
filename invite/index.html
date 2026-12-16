@@ -757,23 +757,20 @@
   $$('[data-signup]').forEach((a) => { a.href = usesPlayStore ? PLAY_STORE_URL : APP_STORE_URL; });
 
   // ---------- event code, account that already has the app ----------
-  // Only an event code: an existing account can join an event from the app
-  // ("Mis eventos", when Icaro shows it), never take a new REF (an account
-  // keeps its first referrer). Android: "Ábrela con este código" opens the
-  // installed app on the invite link it already handles
-  // (rampaapp://invite?ref=…, rampa-app: parseInviteLink / app/invite.tsx),
-  // which takes the code to "Mis eventos" or to the signup step. Play is
-  // the fallback when the app isn't installed. iOS and desktop have no
-  // link into the app from here: one neutral line says where the code goes.
+  // Only an event code: an existing account can join an event from the app,
+  // never take a new REF (an account keeps its first referrer). Android:
+  // "Ábrela con este código" opens the installed app on the invite link it
+  // already handles (rampaapp://invite?ref=…, rampa-app: parseInviteLink /
+  // app/invite.tsx), which opens the join sheet for a signed-in account
+  // (whatever Icaro "Mostrar Mis eventos" says: that switch only hides the
+  // "Mis eventos" screen, Daniel 12-16) or keeps the code for the signup
+  // step. Play is the fallback when the app isn't installed. iOS and desktop
+  // have no link into the app from here: one neutral line says where the
+  // code goes.
   //
-  // OPEN_IN_APP stays false until BOTH hold (the page can't check either:
-  // it makes no network call and can't see the installed version):
-  // - Icaro "Mostrar Mis eventos" is on in production — while it is off the
-  //   app drops an event link opened after onboarding, and
-  // - the first app build that reads event codes is the minimum version —
-  //   older builds open on Home and drop the code.
-  // Until then Android gets the same neutral line as iOS and desktop.
-  const OPEN_IN_APP = false;
+  // Old app builds (before event codes) open on Home and ignore the code:
+  // acceptable (the person just lands in the app).
+  const OPEN_IN_APP = true;
   const isAndroid = /android/i.test(navigator.userAgent || '');
   if (isEventCode) {
     if (OPEN_IN_APP && isAndroid) {
