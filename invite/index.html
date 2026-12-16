@@ -318,7 +318,8 @@
       .hero { padding: 48px 0 64px; }
       .hero__grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 56px; align-items: end; }
       .code-card { margin-top: 0; padding: 28px; }
-      .code { font-size: 30px; white-space: nowrap; }
+      /* a 6-letter-prefix event code + Copy still fit at 900 px */
+      .code { font-size: clamp(22px, 2.5vw, 30px); white-space: nowrap; }
       .features-grid { display: grid; grid-template-columns: 1fr 260px; gap: 56px; align-items: start; }
       .features { grid-template-columns: 1fr 1fr; }
       .phone { position: sticky; top: calc(var(--header-h) + var(--chips-h) + 32px); margin-top: 28px; width: 260px; }
@@ -764,9 +765,18 @@
   // which takes the code to "Mis eventos" or to the signup step. Play is
   // the fallback when the app isn't installed. iOS and desktop have no
   // link into the app from here: one neutral line says where the code goes.
+  //
+  // OPEN_IN_APP stays false until BOTH hold (the page can't check either:
+  // it makes no network call and can't see the installed version):
+  // - Icaro "Mostrar Mis eventos" is on in production — while it is off the
+  //   app drops an event link opened after onboarding, and
+  // - the first app build that reads event codes is the minimum version —
+  //   older builds open on Home and drop the code.
+  // Until then Android gets the same neutral line as iOS and desktop.
+  const OPEN_IN_APP = false;
   const isAndroid = /android/i.test(navigator.userAgent || '');
   if (isEventCode) {
-    if (isAndroid) {
+    if (OPEN_IN_APP && isAndroid) {
       $('[data-open-app]').href =
         'intent://invite?ref=' + encodeURIComponent(code) +
         '#Intent;scheme=rampaapp;package=' + ANDROID_PACKAGE +
